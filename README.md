@@ -58,3 +58,29 @@ For changes, add a regression test and run `node --test` before opening a PR.
 欢迎提交问题和改进建议，请附最小复现、预期值与实际值。提交修改时请补充测试。
 
 MIT © GoNoWherefast
+
+## Realm breakthroughs / 境界突破
+
+~~~js
+import { breakthrough } from './index.js';
+
+const rules = { chances: [2500, 500], pityStep: 500 };
+const first = breakthrough({ ...rules, realm: 0, roll: 2500 });
+const retry = breakthrough({ ...rules, ...first, roll: 2500 });
+// first  → { realm: 0, failures: 1, chance: 2500, outcome: 'failure' }
+// retry  → { realm: 1, failures: 0, chance: 3000, outcome: 'success' }
+~~~
+
+Each entry in `chances` gives the base probability of advancing from its
+zero-based realm. Use integer basis points (0–10000). Each consecutive failure
+adds `pityStep` (default 0), capped at 100%. Supply a fresh uniform integer
+`roll` from 0 through 9999 for each real attempt. The example fixes both rolls
+to show the effect of one failure. A roll below `chance` advances one realm
+and resets failures. At realm `chances.length`, no roll is needed and the
+result has outcome `max` and null chance. Check eligibility and costs separately.
+
+境界从 0 开始，chances 的每一项表示从对应境界晋升的基础概率，单位为万分之一。
+每次失败后，下次概率增加 pityStep（默认 0），最高 100%。示例固定两次抽值为 2500，
+第一次恰好等于门槛，突破失败。第二次成功率升至 30%，突破成功，连续失败次数清零。
+实际使用时每次独立均匀抽取 0 至 9999 的整数，严格小于门槛才成功。
+境界达到数组长度时无需抽值，返回 max 和空概率。调用方负责修为门槛和材料扣除。

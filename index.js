@@ -75,3 +75,21 @@ export function project({
   const gain = split(units);
   return { whole: add(whole, gain.whole), remainder: gain.remainder };
 }
+
+/** Resolve a single attempt using basis points and a caller-supplied roll. */
+export function breakthrough({ realm, chances, failures = 0, pityStep = 0, roll }) {
+  natural(realm, 'realm');
+  natural(failures, 'failures');
+  if (!Array.isArray(chances) || realm > chances.length) throw new RangeError('chances');
+  for (const chance of chances) {
+    if (natural(chance, 'chance') > 10000) throw new RangeError('chance');
+  }
+  if (natural(pityStep, 'pityStep') > 10000) throw new RangeError('pityStep');
+  if (realm === chances.length) return { realm, failures, chance: null, outcome: 'max' };
+  if (natural(roll, 'roll') >= 10000) throw new RangeError('roll');
+
+  // Even the smallest positive step saturates after 10,000 failures.
+  const chance = Math.min(10000, chances[realm] + Math.min(failures, 10000) * pityStep);
+  if (roll < chance) return { realm: realm + 1, failures: 0, chance, outcome: 'success' };
+  return { realm, failures: natural(failures + 1, 'failures'), chance, outcome: 'failure' };
+}
